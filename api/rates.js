@@ -99,15 +99,30 @@ const SERVICE_CODES = {
   'Sunday UK Delivery':           'sunday',
 };
 
-function buildRates(allRates, postcode) {
+// Multi-item pricing (cart has more than 1 item). Only the standard single-item
+// price is swapped, so any other price (e.g. ZE2 flat £19.90) is left untouched.
+const MULTI_ITEM_PRICE = {
+  'Dated Delivery':    { single: 7.90,  multi: 11.90 },
+  'Saturday Delivery': { single: 19.90, multi: 21.90 },
+  'Sunday Delivery':   { single: 19.90, multi: 21.90 },
+};
+
+function adjustForQty(deliveryType, rate, qty) {
+  const m = MULTI_ITEM_PRICE[deliveryType];
+  if (qty > 1 && m && Math.abs(rate - m.single) < 0.005) return m.multi;
+  return rate;
+}
+
+function buildRates(allRates, postcode, qty) {
   const results = [];
   for (const r of allRates) {
     if (inRange(postcode, r.zip_from, r.zip_to)) {
       const displayName = DISPLAY_NAMES[r.delivery_type] || r.delivery_type;
+      const rate = adjustForQty(r.delivery_type, parseFloat(r.rate), qty);
       results.push({
         service_name: displayName,
         service_code: SERVICE_CODES[displayName] || 'custom',
-        total_price:  String(Math.round(parseFloat(r.rate) * 100)), // pence
+        total_price:  String(Math.round(rate * 100)), // pence
         currency:     'GBP',
       });
     }
@@ -126,7 +141,9 @@ export default async function handler(req, res) {
     if (!postcode) return res.status(200).json({ rates: [] });
 
     const allRates = await fetchAllRates();
-    const rates    = buildRates(allRates, postcode);
+    const items    = req.body?.rate?.items || [];
+    const qty      = items.reduce((sum, i) => sum + (parseInt(i.quantity, 10) || 0), 0);
+    const rates    = buildRates(allRates, postcode, qty);
 
     console.log(`[carrier] postcode=${postcode} → ${rates.length} rates`);
     return res.status(200).json({ rates });
