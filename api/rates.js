@@ -103,6 +103,7 @@ const SERVICE_CODES = {
 // price is swapped, so any other price (e.g. ZE2 flat £19.90) is left untouched.
 const MULTI_ITEM_PRICE = {
   'Dated Delivery':    { single: 7.90,  multi: 11.90 },
+  'Next Day Delivery': { single: 7.90,  multi: 11.90 },
   'Saturday Delivery': { single: 19.90, multi: 21.90 },
   'Sunday Delivery':   { single: 19.90, multi: 21.90 },
 };
